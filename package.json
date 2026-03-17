@@ -2,7 +2,7 @@
   "name": "esp-backend",
   "module": "index.ts",
   "type": "module",
-   "scripts": {
+  "scripts": {
     "start": "bun index.ts"
   },
   "private": true,
@@ -11,5 +11,8 @@
   },
   "peerDependencies": {
     "typescript": "^5"
+  },
+  "dependencies": {
+    "pg": "^8.20.0"
   }
 }

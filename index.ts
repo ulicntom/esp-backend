@@ -1,3 +1,9 @@
+import { Pool } from "pg";
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+
 Bun.serve({
   port: process.env.PORT || 3000,
 
@@ -7,18 +13,19 @@ Bun.serve({
     if (req.method === "POST" && url.pathname === "/log") {
       try {
         const data = await req.json();
-        console.log("Received:", data);
 
-        return new Response("OK");
-      } catch {
-        return new Response("Bad Request", { status: 400 });
+        await pool.query(
+          "INSERT INTO logs (temp, humidity, device_id) VALUES ($1, $2, $3)",
+          [data.temp, data.humidity, data.device_id]
+        );
+
+        return new Response("Saved");
+      } catch (err) {
+        console.error(err);
+        return new Response("Error", { status: 500 });
       }
     }
 
-    if (url.pathname === "/") {
-      return new Response("Server running");
-    }
-
-    return new Response("Not Found", { status: 404 });
+    return new Response("OK");
   },
 });

@@ -17,6 +17,11 @@ Bun.serve({
   async fetch(req) {
     const url = new URL(req.url);
 
+    // Basic landing page
+    if (url.pathname === "/" && req.method === "GET") {
+      return new Response(Bun.file("index.html"));
+    }
+
     if (url.pathname === "/log") {
       if (req.method !== "POST") {
         return new Response("Method Not Allowed", { status: 405 });

@@ -11,7 +11,7 @@ const BATCH_SIZE = 50;
 const FLUSH_INTERVAL_MS = 5000;
 let isFlushing = false;
 
-async function flushLogs() {
+export async function flushLogs() {
 	if (isFlushing) return;
 	isFlushing = true;
 
@@ -24,7 +24,7 @@ async function flushLogs() {
 
 		// Construct a single Bulk INSERT query using map/flatMap
 		const logs = items.map(item => JSON.parse(item));
-		const values = logs.flatMap(log => [log.temp, log.humidity, log.device_id]);
+		const values = logs.flatMap(log => [log.temperature, log.humidity, log.wake]);
 		const placeholders = logs.map((_, i) => `($${i * 3 + 1}, $${i * 3 + 2}, $${i * 3 + 3})`).join(", ");
 		const query = `INSERT INTO logs (temp, humidity, device_id) VALUES ${placeholders}`;
 
@@ -45,9 +45,9 @@ async function flushLogs() {
 setInterval(flushLogs, FLUSH_INTERVAL_MS);
 
 interface LogPayload {
-	temp: number;
+	temperature: number;
 	humidity: number;
-	device_id: string;
+	wake: string;
 }
 
 // Shared CORS headers so your browser frontend is allowed to fetch data
@@ -57,7 +57,7 @@ const corsHeaders = {
 	"Access-Control-Allow-Headers": "Content-Type",
 };
 
-Bun.serve({
+export const server = Bun.serve({
 	port: process.env.PORT || 3000,
 
 	async fetch(req) {
@@ -81,7 +81,7 @@ Bun.serve({
 				const data = (await req.json()) as Partial<LogPayload>;
 
 				// 1. Validate that all required fields are present and of the correct type
-				if (typeof data.temp !== "number" || typeof data.humidity !== "number" || !data.device_id) {
+				if (typeof data.temperature !== "number" || typeof data.humidity !== "number" || !data.wake) {
 					return new Response("Bad Request: Missing or invalid fields", {
 						status: 400,
 						headers: corsHeaders
@@ -90,7 +90,7 @@ Bun.serve({
 
 				const listLength = await redis.lpush(
 					"logs_buffer",
-					JSON.stringify({ temp: data.temp, humidity: data.humidity, device_id: data.device_id })
+					JSON.stringify({ temperature: data.temperature, humidity: data.humidity, wake: data.wake })
 				);
 
 				if (listLength >= BATCH_SIZE) {

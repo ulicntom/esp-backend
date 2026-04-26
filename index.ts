@@ -24,9 +24,9 @@ export async function flushLogs() {
 
 		// Construct a single Bulk INSERT query using map/flatMap
 		const logs = items.map(item => JSON.parse(item));
-		const values = logs.flatMap(log => [log.temperature, log.humidity, log.wake]);
-		const placeholders = logs.map((_, i) => `($${i * 3 + 1}, $${i * 3 + 2}, $${i * 3 + 3})`).join(", ");
-		const query = `INSERT INTO logs (temp, humidity, device_id) VALUES ${placeholders}`;
+		const values = logs.flatMap(log => [log.temperature, log.humidity, log.wake, log.timestamp]);
+		const placeholders = logs.map((_, i) => `($${i * 4 + 1}, $${i * 4 + 2}, $${i * 4 + 3}, $${i * 4 + 4})`).join(", ");
+		const query = `INSERT INTO logs (temp, humidity, device_id, created_at) VALUES ${placeholders}`;
 
 		try {
 			await pool.query(query, values);
@@ -90,7 +90,7 @@ export const server = Bun.serve({
 
 				const listLength = await redis.lpush(
 					"logs_buffer",
-					JSON.stringify({ temperature: data.temperature, humidity: data.humidity, wake: data.wake })
+					JSON.stringify({ temperature: data.temperature, humidity: data.humidity, wake: data.wake, timestamp: new Date().toISOString() })
 				);
 
 				if (listLength >= BATCH_SIZE) {

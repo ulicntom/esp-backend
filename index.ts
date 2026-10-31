@@ -16,9 +16,11 @@ const BATCH_SIZE = 50;
 const MAX_BUFFER_SIZE = 10000; // ~1 MB in Redis, holds ~7 days of minutely logs on a 512 MB tier
 const FLUSH_INTERVAL_MS = 5000;
 let isFlushing = false;
+let lastDbError = 0;
+let dbErrorCooldown = 5000;
 
 export async function flushLogs() {
-	if (isFlushing) return;
+	if (isFlushing || Date.now() - lastDbError < dbErrorCooldown) return;
 	isFlushing = true;
 
 	try {
@@ -36,8 +38,11 @@ export async function flushLogs() {
 
 		try {
 			await pool.query(query, values);
-		} catch (dbErr) {
-			console.error("Database error during flush, pushing items back to Redis:", dbErr);
+			dbErrorCooldown = 5000;
+		} catch (dbErr: any) {
+			lastDbError = Date.now();
+			dbErrorCooldown = Math.min(dbErrorCooldown * 2, 60000);
+			console.error("Database error during flush, pushing items back to Redis:", dbErr?.message || dbErr);
 			await redis.lpush("logs_buffer", items[0], ...items.slice(1));
 			await redis.ltrim("logs_buffer", 0, MAX_BUFFER_SIZE - 1);
 		}

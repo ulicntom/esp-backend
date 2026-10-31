@@ -4,10 +4,16 @@ import { RedisClient } from "bun";
 const pool = new Pool({
 	connectionString: process.env.DATABASE_URL,
 	max: 3,
+	connectionTimeoutMillis: 5000,
+});
+
+pool.on("error", (err) => {
+	console.error("Database pool error:", err);
 });
 
 const redis = new RedisClient(process.env.REDIS_URL);
 const BATCH_SIZE = 50;
+const MAX_BUFFER_SIZE = 1000;
 const FLUSH_INTERVAL_MS = 5000;
 let isFlushing = false;
 
@@ -33,6 +39,7 @@ export async function flushLogs() {
 		} catch (dbErr) {
 			console.error("Database error during flush, pushing items back to Redis:", dbErr);
 			await redis.lpush("logs_buffer", items[0], ...items.slice(1));
+			await redis.ltrim("logs_buffer", 0, MAX_BUFFER_SIZE - 1);
 		}
 	} catch (err) {
 		console.error("Redis buffer flush error:", err);
@@ -92,6 +99,10 @@ export const server = Bun.serve({
 					"logs_buffer",
 					JSON.stringify({ temperature: data.temperature, humidity: data.humidity, wake: data.wake, timestamp: new Date().toISOString() })
 				);
+
+				if (listLength > MAX_BUFFER_SIZE) {
+					await redis.ltrim("logs_buffer", 0, MAX_BUFFER_SIZE - 1);
+				}
 
 				if (listLength >= BATCH_SIZE) {
 					flushLogs(); // Fire and forget, don't await to keep the response fast

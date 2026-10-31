@@ -13,7 +13,7 @@ pool.on("error", (err) => {
 
 const redis = new RedisClient(process.env.REDIS_URL);
 const BATCH_SIZE = 50;
-const MAX_BUFFER_SIZE = 10000; // ~1 MB in Redis, holds ~7 days of minutely logs on a 512 MB tier
+const MAX_BUFFER_SIZE = 525600; // ~60 MB in Redis, holds 1 full year (365 days) of minutely logs on a 512 MB tier
 const FLUSH_INTERVAL_MS = 5000;
 let isFlushing = false;
 let lastDbError = 0;

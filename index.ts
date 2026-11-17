@@ -100,6 +100,7 @@ export const server = Bun.serve({
 					});
 				}
 
+				console.log(`[sensor] ${new Date().toISOString()} ${data.wake}: temp=${data.temperature} humidity=${data.humidity}`);
 				const listLength = await redis.lpush(
 					"logs_buffer",
 					JSON.stringify({ temperature: data.temperature, humidity: data.humidity, wake: data.wake, timestamp: new Date().toISOString() })

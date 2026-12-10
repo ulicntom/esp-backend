@@ -1,0 +1,163 @@
+
+<!DOCTYPE HTML><html>
+<head>
+  <title>ESP Web Server</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.2/css/all.css" integrity="sha384-fnmOCqbTlWIlj8LyTjo7mOUStjsKC4pOpQbqyi7RrhN7udi9RwhKkMHpvLbHG9Sr" crossorigin="anonymous">
+  <link rel="icon" href="data:,">
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <style>
+    html {font-family: Arial; display: inline-block; text-align: center;}
+    p { font-size: 1.2rem;}
+    body {  margin: 0;}
+    .topnav { overflow: hidden; background-color: #50B8B4; color: white; font-size: 1rem; }
+    .content { padding: 20px; }
+    .card { background-color: white; box-shadow: 2px 2px 12px 1px rgba(140,140,140,.5); }
+    .cards { max-width: 800px; margin: 0 auto; display: grid; grid-gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+    .reading { font-size: 1.4rem; }
+  </style>
+</head>
+<body>
+  <div class="topnav">
+    <h1> Weather web server (SSE)</h1>
+  </div>
+  <div class="content">
+    <div class="cards">
+      <div class="card">
+        <p><i class="fas fa-thermometer-half" style="color:#059e8a;"></i> TEMPERATURE</p><p><span class="reading"><span id="temp">--</span> &deg;C</span></p>
+		<div id="chart-temperature" class="container"></div>
+      </div>
+      <div class="card">
+        <p><i class="fas fa-tint" style="color:#00add6;"></i> HUMIDITY</p><p><span class="reading"><span id="hum">--</span> &percnt;</span></p>
+		<div id="chart-humidity" class="container"></div>
+	</div>
+      </div>
+    </div>
+	
+	
+  </div>
+<script>
+fetch('/history')
+  .then(res => res.json())
+  .then(data => {
+	//populate charts
+    chartT.series[0].setData(data.temperature, true);
+    chartH.series[0].setData(data.humidity, true);
+	
+	//Update HTML
+	 if (data.temperature.length > 0) {
+      const latestTemp = data.temperature[data.temperature.length - 1][1];
+     document.getElementById("temp").innerHTML = latestTemp.toFixed(1);
+    }
+
+    if (data.humidity.length > 0) {
+      const latestHum = data.humidity[data.humidity.length - 1][1];
+      document.getElementById("hum").innerHTML = latestHum.toFixed(1);
+    }
+	
+  })
+  .catch(err => console.error(err));
+  
+ Highcharts.setOptions({
+    time: { useUTC: false }  // treat timestamps as local time
+	});
+var chartT = new Highcharts.Chart({
+	chart:{ 
+		renderTo : 'chart-temperature',
+		type: 'line',
+		zoomType: 'x'},
+  title: { text: 'BME280 Temperature' },
+  series: [{
+    showInLegend: false,
+    data: []
+  }],
+  plotOptions: {
+    line: { animation: false,
+      dataLabels: { enabled: true }
+    },
+    series: { color: '#059e8a' }
+  },
+  xAxis: { type: 'datetime',
+    dateTimeLabelFormats: { second: '%H:%M:%S' }
+  },
+  yAxis: {
+    title: { text: 'Temperature (Celsius)' }
+    //title: { text: 'Temperature (Fahrenheit)' }
+  },
+  credits: { enabled: false }
+});
+var chartH = new Highcharts.Chart({
+  chart:{ 
+		renderTo : 'chart-humidity',
+		type: 'line',
+		zoomType: 'x'},
+  title: { text: 'BME280 Humidity' },
+  series: [{
+    showInLegend: false,
+    data: []
+  }],
+  plotOptions: {
+    line: { animation: false,
+      dataLabels: { enabled: true }
+    }
+  },
+  xAxis: {
+    type: 'datetime',
+    dateTimeLabelFormats: { second: '%H:%M:%S' }
+  },
+  yAxis: {
+    title: { text: 'Humidity (%)' }
+  },
+  credits: { enabled: false }
+});
+
+function writeChart(chart, dat ) {
+	dat = parseFloat(dat);
+  
+      var x = (new Date()).getTime();
+         
+      //console.log(this.responseText);
+      if(chart.series[0].data.length > 2880) {
+        chart.series[0].addPoint([x, dat], true, true, true);
+      } else {
+        chart.series[0].addPoint([x, dat], true, false, true);
+      }
+    
+  };
+
+
+
+if (!!window.EventSource) {
+ var source = new EventSource('/events');
+ 
+ source.addEventListener('open', function(e) {
+  console.log("Events Connected");
+ }, false);
+ source.addEventListener('error', function(e) {
+  if (e.target.readyState != EventSource.OPEN) {
+    console.log("Events Disconnected");
+  }
+ }, false);
+ 
+ source.addEventListener('message', function(e) {
+  console.log("message", e.data);
+ }, false);
+ 
+ source.addEventListener('temperature', function(e) {
+  console.log("temperature", e.data);
+  document.getElementById("temp").innerHTML = e.data;
+  writeChart(chartT, e.data);
+ }, false);
+ 
+ source.addEventListener('humidity', function(e) {
+  console.log("humidity", e.data);
+  document.getElementById("hum").innerHTML = e.data;
+  writeChart(chartH, e.data);
+ }, false);
+ 
+
+}
+
+</script>
+</body>
+</html>

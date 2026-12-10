@@ -6,6 +6,18 @@ An ingest and history API for ESP microcontroller temperature and humidity senso
 
 The sensor is an outdoor ESP32 with a DHT22 temperature and humidity sensor. It spends most of its time in deep sleep. Once a minute it wakes, powers the DHT22 from a GPIO pin (so the sensor draws nothing while idle), and takes a reading, retrying up to 3 times. It then posts the reading to this API on Render, sends the same reading to a second ESP32 on the LAN that shows it on a small OLED display, and goes back to sleep. A failed read or Wi-Fi connection skips that cycle and goes straight back to sleep, so the radio is never left on.
 
+### Firmware
+
+The Arduino sketches are in [`firmware/`](firmware):
+
+| Sketch | Runs on | Role |
+|---|---|---|
+| `weather_outdoor` | outdoor ESP32 + DHT22 | wake, read, POST to this API and to the indoor display, sleep |
+| `weather_serverF` | indoor ESP32 + SSD1306 OLED | shows the latest reading. It also serves a local Highcharts page over Server-Sent Events and keeps the history on LittleFS |
+| `weather_server` | indoor ESP32 | earlier version that kept the history in a RAM ring buffer |
+
+To build one, copy `secrets.example.h` to `secrets.h` in the sketch folder and fill in your Wi-Fi details (and the backend URL for `weather_outdoor`). `secrets.h` is gitignored.
+
 ## How it works
 
 ```mermaid

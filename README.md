@@ -2,7 +2,9 @@
 
 An ingest and history API for ESP microcontroller temperature and humidity sensors. Devices POST readings, and the API buffers them in Redis and writes them to PostgreSQL in batches. A dashboard can read the history back through `GET /api/history`.
 
-<!-- TODO: one or two sentences on the hardware/setup (which ESP board, which sensor, where it runs) -->
+## Hardware
+
+The sensor is an outdoor ESP32 with a DHT22 temperature and humidity sensor. It spends most of its time in deep sleep. Once a minute it wakes, powers the DHT22 from a GPIO pin (so the sensor draws nothing while idle), and takes a reading, retrying up to 3 times. It then posts the reading to this API on Render, sends the same reading to a second ESP32 on the LAN that shows it on a small OLED display, and goes back to sleep. A failed read or Wi-Fi connection skips that cycle and goes straight back to sleep, so the radio is never left on.
 
 ## How it works
 

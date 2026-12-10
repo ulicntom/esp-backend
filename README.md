@@ -1,6 +1,6 @@
 # esp-backend
 
-An ingest and history API for ESP microcontroller temperature and humidity sensors. Devices POST readings, and the API buffers them in Redis and writes them to PostgreSQL in batches. The [esp-frontend](https://github.com/ulicntom/esp-frontend) dashboard reads the history back.
+An ingest and history API for ESP microcontroller temperature and humidity sensors. Devices POST readings, and the API buffers them in Redis and writes them to PostgreSQL in batches. A dashboard can read the history back through `GET /api/history`.
 
 <!-- TODO: one or two sentences on the hardware/setup (which ESP board, which sensor, where it runs) -->
 

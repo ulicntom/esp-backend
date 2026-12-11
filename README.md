@@ -17,6 +17,8 @@ DATABASE_URL=postgres://… REDIS_URL=redis://… bun start
 bun test
 ```
 
+Run with Docker: `docker compose up -d` starts the API with PostgreSQL and Redis on port 3000.
+
 For the firmware, copy `secrets.example.h` to `secrets.h` in a sketch folder and fill in your Wi-Fi details.
 
 ## License

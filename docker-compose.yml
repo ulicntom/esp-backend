@@ -1,0 +1,42 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://esp:${POSTGRES_PASSWORD:-esp}@postgres:5432/esp
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: esp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-esp}
+      POSTGRES_DB: esp
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro  # runs only when pgdata is empty
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "esp", "-d", "esp"]
+      interval: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]  # keep buffered readings across restarts
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+
+volumes:
+  pgdata:
+  redisdata:
